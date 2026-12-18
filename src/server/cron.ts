@@ -18,9 +18,6 @@ const INTER_SITE_DELAY_MS = Number(process.env.CRON_INTER_SITE_DELAY_MS ?? 2_000
 const JITTER_MAX_MS = Number(process.env.CRON_JITTER_MAX_MS ?? 5_000)
 const BACKOFF_403_MS = Number(process.env.CRON_BACKOFF_403_MS ?? 10_000)
 
-// Global guard so hourly vs daily ticks never overlap
-let running: string | null = null
-
 export type CronProgress = {
   interval: keyof typeof SCHEDULES | null
   total: number
@@ -102,20 +99,32 @@ export function startCron() {
     return
   }
   for (const [interval, expr] of Object.entries(SCHEDULES) as [keyof typeof SCHEDULES, string][]) {
-    cron.schedule(expr, () => {
-      if (running) {
-        console.warn(c.yellow(`[cron] Skipping ${interval} tick - ${running} still in progress`))
-        return
-      }
-      running = interval
-      runScheduledForInterval(interval)
-        .catch((err) => console.error(c.red(`[cron] ${interval} run failed:`), err))
-        .finally(() => {
-          running = null
-          progress = { ...IDLE_PROGRESS }
-        })
-    })
+    cron.schedule(expr, () => enqueueRun(interval))
   }
+}
+
+// Runs never overlap, but they must queue, not skip: daily, weekly and monthly all
+// fire at 03:00, so skipping meant weekly/monthly never ran while any daily site existed.
+let queue: Promise<void> = Promise.resolve()
+const queued = new Set<keyof typeof SCHEDULES>()
+
+export function enqueueRun(
+  interval: keyof typeof SCHEDULES,
+  run: (interval: keyof typeof SCHEDULES) => Promise<void> = runScheduledForInterval,
+): Promise<void> {
+  if (queued.has(interval)) {
+    console.warn(c.yellow(`[cron] Skipping ${interval} tick - previous ${interval} run not finished`))
+    return queue
+  }
+  queued.add(interval)
+  queue = queue
+    .then(() => run(interval))
+    .catch((err) => console.error(c.red(`[cron] ${interval} run failed:`), err))
+    .finally(() => {
+      queued.delete(interval)
+      progress = { ...IDLE_PROGRESS }
+    })
+  return queue
 }
 
 /**

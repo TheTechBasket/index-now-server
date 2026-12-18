@@ -30,7 +30,7 @@ Self-hosted dashboard for managing [IndexNow](https://www.indexnow.org/) submiss
 
 - **Multi-site**: add sites, generate/rotate IndexNow keys, bulk Submit / Sync / Verify / Delete
 - **Sitemap diffing**: fetches sitemaps, submits only new or changed URLs, batches up to 10,000 per request
-- **Three submission modes per site**: `manual` (dashboard button), `scheduled` (hourly / 6 h / daily cron), or `webhook` (`POST /hook/:siteId` from your CMS or build pipeline)
+- **Three submission modes per site**: `manual` (dashboard button), `scheduled` (hourly / 6 h / daily / weekly / monthly cron), or `webhook` (`POST /hook/:siteId` from your CMS or build pipeline)
 - **Key file helper**: copy or download the exact `<key>.txt` content directly from the dashboard
 - **Discord notifications**: optional webhook with per-event toggles and a test button
 - **Simple auth**: optional login gate via `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Set `AUTH_ENABLED=false` to skip entirely
@@ -89,6 +89,19 @@ AUTH_SECRET=$(openssl rand -base64 32) \
 Open `http://your-server:3020` and sign in. To skip the login gate entirely, drop the `AUTH_SECRET`/`ADMIN_*` vars and add `-e AUTH_ENABLED=false` (or `AUTH_ENABLED=false` before `docker compose up -d`).
 
 To build from source instead of pulling, clone the repo and edit `docker-compose.yml` per the comment at the top of the `indexnow-server` service.
+
+## Submit after a deploy
+
+Set the site's submission level to `webhook`, then call its hook as the last step of your deploy, once the new sitemap is live:
+
+```bash
+curl -fsS -X POST "https://indexnow.example.com/hook/$INDEXNOW_SITE_ID" \
+  -H "X-Webhook-Secret: $INDEXNOW_WEBHOOK_SECRET"
+```
+
+With no body, the server syncs the sitemap and submits only new or changed URLs. The webhook secret is on the Settings page. Keep it in your CI secrets. Sites on `manual` or `scheduled` reject the call with a 400.
+
+The call returns HTTP 200 even when the sitemap fetch or submission fails, so check `status` in the JSON response (`success`, `no_changes` or `error`).
 
 ## API token
 

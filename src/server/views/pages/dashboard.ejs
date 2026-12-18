@@ -421,15 +421,16 @@
           <option value="webhook">Webhook</option>
         </select>
       </div>
-      <div id="cron-field" class="hidden">
+      <div id="cron-field" class="group hidden">
         <label for="site-cron" class="block text-sm font-medium mb-1">Schedule</label>
-        <select id="site-cron" name="cronInterval" class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none ring-ring focus:ring-2 cursor-pointer">
+        <select id="site-cron" name="cronInterval" aria-describedby="site-cron-hint" class="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none ring-ring focus:ring-2 cursor-pointer">
           <option value="hourly">Hourly</option>
           <option value="6h">Every 6 hours</option>
           <option value="daily">Daily</option>
           <option value="weekly">Weekly</option>
           <option value="monthly">Monthly</option>
         </select>
+        <p id="site-cron-hint" class="mt-1 hidden text-xs text-muted-foreground group-has-[option[value=monthly]:checked]:block">New pages can wait up to a month to be sent. Consider daily: only new or changed URLs are submitted.</p>
       </div>
       <div id="apikey-field" class="hidden">
         <label for="site-apikey" class="block text-sm font-medium mb-1">IndexNow Key</label>

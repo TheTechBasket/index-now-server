@@ -2,6 +2,16 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) + [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Schedule hint in the site dialog when `monthly` is selected.
+- README example for submitting after a deploy with `POST /hook/:siteId`.
+
+### Fixed
+- **Weekly and monthly schedules were skipped whenever a daily run was in progress.** All three
+  fire at 03:00, so with any daily site they never ran. Overlapping runs now queue.
+
 ## [0.9.0] - 2026-09-17
 
 ### Added
