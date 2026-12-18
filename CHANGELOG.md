@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/) + [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.9.1] - 2026-12-19
 
 ### Added
 - Schedule hint in the site dialog when `monthly` is selected.
